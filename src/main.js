@@ -281,22 +281,29 @@ function enter() {                                              // 고른 계정
 let nick = unpack(Number(pref.get('nick', 0))) || [drawNick(ADJ), drawNick(DRINK)], nickOk = !!pref.get('nickOk', '');
 function nickShow() { $('nA2').textContent = word(ADJ, nick[0]); $('nB2').textContent = word(DRINK, nick[1]); }
 const nickKeep = () => { nickOk = true; pref.set('nick', String(pack(nick))); pref.set('nickOk', '1'); };
-$('nRoll2').onclick = () => { nick = [drawNick(ADJ), drawNick(DRINK)]; nickShow(); sfx('pick'); };
+$('nRoll2').onclick = () => { nick = [drawNick(ADJ), drawNick(DRINK)]; nickShow(); sfx('pick'); const b = $('nRoll2'); b.classList.remove('roll'); void b.offsetWidth; b.classList.add('roll'); };   // roll: 굴리는 6프레임(index.html의 @keyframes dice)
+$('nRoll2').onanimationend = (e) => { if (e.animationName === 'dice') e.currentTarget.classList.remove('roll'); };
 /** 첫 게임(스토리든 프리든)에 들어가기 전에 별명을 한 번 정하게 한다. 로그인했으면 계정에 올리고 기록도 저장한다 */
 function named(then) {
   if (nickOk) return then(); const d = $('nickAsk'); if (d.open) return; nickShow();
   d.onclose = () => { nickKeep(); badge(); if (backend.user) backend.setNick(pack(nick)).then(() => { track('set_nickname'); return ranking.sync(); }).catch(() => {}); then(); }; d.showModal();
 }
-/** 로그인한 계정의 별명을 읽어 쓴다. 계정에 없고 이 브라우저에서 이미 정했으면 그것을 올린다. 둘 다 없으면 첫 게임 앞에서 묻는다 */
+/** 별명이 없는 계정: 들어가자마자 묻는다. 이 브라우저에서 쓰던 별명이 먼저 보이고, 주사위로 바꿀 수 있다 */
+let unnamed = false;
+function claim() {
+  if (!unnamed || !backend.user) return; const d = $('nickAsk'); if (d.open) return; nickShow();
+  d.onclose = () => { unnamed = false; nickKeep(); badge(); backend.setNick(pack(nick)).then(() => { track('set_nickname'); return ranking.sync(); }).catch(() => {}); }; d.showModal();
+}
+/** 로그인한 계정의 별명을 읽어 쓴다. 계정에 없으면 claim()으로 묻는다 */
 async function welcome() {
   let r; try { r = await backend.load(); } catch { return true; }
-  const p = unpack(Number(r?.nick)); if (p) { nick = p; nickKeep(); } else if (nickOk) await backend.setNick(pack(nick)).then(() => track('set_nickname'), () => {});
+  const p = unpack(Number(r?.nick)); unnamed = !p; if (p) { nick = p; nickKeep(); }
   return true;
 }
 let signing = false;
 async function google() {
   if (signing) return; signing = true; sfx('pick');
-  try { const u = await backend.signIn(); if (u) { track('login', { method: backend.trial ? 'trial' : 'google' }); if (await welcome()) { $('acct').close(); enter(); sfx('coin'); } } }
+  try { const u = await backend.signIn(); if (u) { track('login', { method: backend.trial ? 'trial' : 'google' }); if (await welcome()) { $('acct').close(); enter(); sfx('coin'); claim(); } } }
   catch { toast(tr('로그인하지 못했습니다', 'Sign-in failed')); track('login_fail'); }
   signing = false;
 }
@@ -316,7 +323,7 @@ $('bDelOk').onclick = () => {
   }, () => { $('delAsk').close(); toast(tr('지우지 못했습니다. 잠시 뒤에 다시 해 주세요.', 'Could not delete. Please try again later.')); }).finally(() => { removing = false; });
 };
 relang();
-backend.restore().catch(() => null).then(async (u) => { if (!u) track('gate_view'); else { if (await welcome()) enter(); } document.documentElement.classList.add('ready'); });
+backend.restore().catch(() => null).then(async (u) => { if (!u) track('gate_view'); else { if (await welcome()) { enter(); claim(); } } document.documentElement.classList.add('ready'); });
 setTimeout(() => document.documentElement.classList.add('ready'), 2000);     // 확인이 늦어도 게스트로는 시작할 수 있게 한다
 
 mount(title); audio.music('lobby');

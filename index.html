@@ -76,7 +76,29 @@ button.google { display: flex; align-items: center; justify-content: center; gap
 .tall #title #bGuest { left: calc(17 * var(--s)); width: calc(160 * var(--s)); top: calc(234 * var(--s)); height: calc(30 * var(--s)); gap: calc(1 * var(--s)); } .tall #bGuest b { font-size: calc(14 * var(--s)); } .tall #bGuest small { font-size: max(11px, calc(6 * var(--s))); } .tall #title #bGoogle { left: calc(17 * var(--s)); width: calc(160 * var(--s)); top: calc(269 * var(--s)); height: calc(23 * var(--s)); font-size: max(14px, calc(8 * var(--s))); } .tall #gNote { left: calc(7 * var(--s)); width: calc(180 * var(--s)); top: calc(295 * var(--s)); }
 #bAcct { display: none; } .title #bAcct { display: grid; position: absolute; left: 170px; top: 14px; z-index: 2; } #bAcct.in { color: var(--teal); } .who2 { display: flex; align-items: center; gap: 12px; margin: 12px 0 8px; font-size: 1.3em; } .who2 .face { width: 48px; height: 48px; } .who2 .face b { display: grid; place-items: center; } #bGoogle2 { width: 100%; margin-top: 14px; }
 .tall .board li { flex-wrap: wrap; row-gap: 0; } .tall .board .face { display: none; } .tall .board .medals { width: 100%; padding-left: 32px; } .tall .board .medals:empty { display: none; }
-:is(#fNick .opts, .opts.nick) { align-items: center; } :is(#fNick .opts, .opts.nick) .word { flex: 1 1 0; min-width: 0; padding: 9px 4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #2d1a24; border: 1px dashed #6a4458; border-radius: 6px; color: var(--gold); } :is(#nRoll, #nRoll2) { flex: 0 0 48px; width: 48px; padding: 4px 0; display: grid; place-items: center; } :is(#nRoll, #nRoll2) svg { width: 32px; height: 32px; display: block; } .board .face b { line-height: 22px; } 
+:is(#fNick .opts, .opts.nick) { align-items: center; } :is(#fNick .opts, .opts.nick) .word { flex: 1 1 0; min-width: 0; padding: 9px 4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #2d1a24; border: 1px dashed #6a4458; border-radius: 6px; color: var(--gold); } :is(#nRoll, #nRoll2) { flex: 0 0 48px; width: 48px; padding: 4px 0; display: grid; place-items: center; } :is(#nRoll, #nRoll2) svg { width: 32px; height: 32px; display: block; }
+/* 주사위 굴리기: 웅크림 → 떠오름 → 꼭대기 → 떨어짐 → 착지 → 제자리, 6프레임. 정육각형 윤곽이라 60도씩 돌리면 다른 면이 위로 오는 것처럼 보인다.
+   단추의 찢긴 모양(clip-path)을 ::before로 옮겨서 주사위가 단추 밖으로 떠올라도 잘리지 않게 한다 */
+#nRoll2 { position: relative; isolation: isolate; clip-path: none; background: none; overflow: visible; }
+#nRoll2::before { content: ""; position: absolute; inset: 0; z-index: -2; background: #49283a; clip-path: var(--tear); }
+#nRoll2:hover::before, #nRoll2:focus-visible::before { background: #7a3b5c; }
+#nRoll2::after { content: ""; position: absolute; z-index: -1; left: 50%; bottom: 4px; width: 22px; height: 4px; margin-left: -11px; border-radius: 50%; background: rgba(15, 9, 12, .45); opacity: 0; }
+#nRoll2 svg { transform-origin: 50% 55%; }
+#nRoll2.roll svg { animation: dice .42s step-end; } #nRoll2.roll::after { animation: diceShadow .42s step-end; }
+@keyframes dice {
+  0% { transform: translateY(2px) scale(1.16, .82); }
+  16.67% { transform: translateY(-9px) rotate(-60deg) scale(.94, 1.08); }
+  33.33% { transform: translateY(-14px) rotate(-120deg); }
+  50% { transform: translateY(-12px) rotate(-180deg); }
+  66.67% { transform: translateY(-5px) rotate(-240deg) scale(.96, 1.05); }
+  83.33% { transform: translateY(2px) rotate(-300deg) scale(1.14, .84); }
+  100% { transform: none; }
+}
+@keyframes diceShadow {
+  0% { opacity: 1; transform: scaleX(1.2); } 16.67% { opacity: .7; transform: scaleX(.75); } 33.33% { opacity: .45; transform: scaleX(.5); }
+  50% { opacity: .5; transform: scaleX(.55); } 66.67% { opacity: .75; transform: scaleX(.8); } 83.33% { opacity: 1; transform: scaleX(1.25); } 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { #nRoll2.roll svg, #nRoll2.roll::after { animation: none; } } .board .face b { line-height: 22px; } 
 /* 컴퓨터의 초상 */
 .bust { display: none; } .ai #devil, .duo .bust { display: block; position: relative; overflow: hidden; border-radius: 8px; border: 2px solid #0f090c; outline: 2px solid var(--hot); background: #1a1016; flex: none; }
 .bust canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .bust i { position: absolute; left: 50%; bottom: 0; height: 100%; aspect-ratio: 1.28; transform: translateX(-50%); background-size: 400% 300%; background-repeat: no-repeat; } .bust .hop { background-size: 300% 200%; opacity: 0; } .bust.hopping .hop { opacity: 1; } .bust.hopping i:not(.hop) { opacity: 0; } .bust.peep .hop { width: 104%; height: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); }
