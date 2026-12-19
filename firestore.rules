@@ -1,0 +1,24 @@
+// Firestore 보안 규칙(HANDOFF.md 2절의 초안 + 별명 고정). 아직 에뮬레이터로 시험하지 않았다. 시험한 뒤 Firebase 콘솔이나 firebase deploy --only firestore:rules로 올린다
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /players/{uid} {
+      function ok(d) {
+        return d.keys().hasOnly(['nick', 'score', 'badges', 'tale', 'eggs', 'stats', 'updatedAt'])
+          && d.nick is int && d.nick >= 1 && d.nick < 65536
+          && d.score is int && d.score >= 0 && d.score <= 5000
+          && (!('tale' in d) || (d.tale is int && d.tale >= 0 && d.tale < 343))
+          && d.badges is list && d.badges.size() <= 24
+          && (!('eggs' in d) || (d.eggs is list && d.eggs.size() <= 64))
+          && (!('stats' in d) || (d.stats is map && d.stats.size() <= 32))
+          && d.updatedAt == request.time;
+      }
+      allow read: if true;
+      allow create: if request.auth != null && request.auth.uid == uid && ok(request.resource.data);
+      allow update: if request.auth != null && request.auth.uid == uid && ok(request.resource.data)
+        && request.resource.data.badges.hasAll(resource.data.badges)
+        && request.resource.data.nick == resource.data.nick;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

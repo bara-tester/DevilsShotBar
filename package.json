@@ -1,0 +1,14 @@
+{
+  "name": "devils-shot-bar",
+  "version": "1.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "python3 -m http.server 8080 --bind 127.0.0.1 -d dist",
+    "test": "for t in twelve card duel fade cover rack rail wall road insh story nick egg chess net; do node tests/$t.mjs || exit 1; done"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1"
+  }
+}

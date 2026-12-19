@@ -1,0 +1,23 @@
+// 실행: node tests/road.mjs [판수] [한 수 시간 ms] [벽 수]
+import assert from 'node:assert/strict'; import * as R from '../src/road/rules.js'; import { think } from '../src/road/ai.js'; import { run } from '../src/card/ai.js';
+const a = R.at, sort = (l) => [...l].sort((x, y) => x - y), put = (s, r, c, o) => { s.w[r * 6 + c] = o; return s; }, fresh = (p0, p1) => ({ ...R.initial(), p: [p0, p1] });
+assert.equal(R.moves(R.initial()).length, 3 + 72); assert.deepEqual(sort(R.steps([a(3, 3), a(0, 0)], R.initial().w, 0)), sort([a(2, 3), a(4, 3), a(3, 2), a(3, 4)]));
+for (let c = 0; c < 49; c++) for (let d = 0; d < 4; d++) { const s = R.initial(); if (R.open(s.w, c, d)) for (const [k, o] of R.blockers(c, d)) { s.w[k] = o; assert.ok(!R.open(s.w, c, d) && !R.open(s.w, c + R.D[d], (d + 2) % 4), '벽은 양쪽에서 막는다'); s.w[k] = 0; } }
+// 뛰어넘기: 뒤가 트였으면 곧게, 벽이나 판 끝이면 옆으로
+let s = fresh(a(3, 3), a(2, 3)); assert.ok(R.steps(s.p, s.w, 0).includes(a(1, 3)) && !R.steps(s.p, s.w, 0).includes(a(2, 2)));
+put(s, 1, 3, R.H); assert.deepEqual(sort(R.steps(s.p, s.w, 0)), sort([a(2, 2), a(2, 4), a(4, 3), a(3, 2), a(3, 4)])); put(s, 1, 2, R.V); assert.ok(!R.steps(s.p, s.w, 0).includes(a(2, 2)));
+s = fresh(a(1, 3), a(0, 3)); assert.ok(R.steps(s.p, s.w, 0).includes(a(0, 2)) && R.steps(s.p, s.w, 0).includes(a(0, 4)));
+s = put(fresh(a(3, 3), a(2, 3)), 2, 3, R.H); assert.ok(!R.steps(s.p, s.w, 0).some((c) => R.row(c) < 3), '벽 너머로는 뛰지 못한다');
+// 벽: 겹침, 엇갈림, 반 칸 겹침은 안 되고 끝을 잇대는 것은 된다. 가두는 벽은 안 된다
+s = put(R.initial(), 2, 2, R.H); for (const [r, c, o, ok] of [[2, 2, R.V, 0], [2, 3, R.H, 0], [2, 1, R.H, 0], [2, 4, R.H, 1], [2, 3, R.V, 1], [3, 2, R.H, 1]]) assert.equal(R.can(s, r * 6 + c, o), !!ok, [r, c, o].join());
+s = R.initial(); put(put(put(s, 5, 2, R.V), 4, 2, R.H), 5, 4, R.V); assert.ok(!R.can(s, 4 * 6 + 3, R.H)); s.w[4 * 6 + 2] = 0; put(s, 4, 3, R.H); assert.ok(!R.can(s, 4 * 6 + 2, R.H)); s = R.initial(); for (const [r, c, o] of [[0, 0, 1], [0, 2, 1], [0, 4, 1]]) s = R.play(s, { k: r * 6 + c, o }); assert.ok(!R.can(s, 5, R.V), '윗줄에 분홍을 가두는 벽'); assert.equal(s.w[5], 0); assert.ok(R.can(s, 11, R.V));
+{ const z = { ...R.initial(), left: [0, 6] }; assert.equal(R.moves(z).length, 3); } { const z = R.play(fresh(a(1, 1), a(3, 3)), { to: a(0, 1) }); assert.equal(z.winner, 0); }
+// 무작위 대국: 벽은 늘 길을 남기고, 걸음이 막히면 넘긴다
+let seed = 7; const rnd = () => (seed = seed * 48271 % 2147483647) / 2147483647, ends = {}; for (let g = 0; g < 400; g++) { let z = R.initial(g % 2); while (z.winner < 0) { const l = R.moves(z); z = R.play(z, l[rnd() * l.length | 0]); for (const q of [0, 1]) assert.ok(R.field(z.w, q)[z.p[q]] < 99); } ends[z.winner + z.why] = (ends[z.winner + z.why] || 0) + 1; }
+console.log('규칙 통과. 무작위 400판', JSON.stringify(ends));
+const G = +process.argv[2] || 6, ms = +process.argv[3] || 120, walls = +process.argv[4] || R.WALLS, duel = (A, B) => { const r = [0, 0, 0]; let first = 0, ply = 0, left = 0; for (let g = 0; g < G; g++) { let z = R.initial(g % 2, walls); while (z.winner < 0) { const m = run(think(z, z.turn ? B : A, rnd, ms)); assert.ok(R.moves(z).some((x) => R.same(x, m)), '둘 수 없는 수'); z = R.play(z, m); } r[z.winner]++; ply += z.ply; left += z.left[0] + z.left[1]; if (z.winner === g % 2) first++; } console.log(`벽 ${walls}: ${A} 대 ${B} ${r[0]}승 ${r[1]}패 ${r[2]}무, 선이 이긴 판 ${first}/${G}, 평균 ${(ply / G).toFixed(0)}수, 남은 벽 ${(left / G).toFixed(1)}`); return r; };
+duel('normal', 'easy'); duel('hard', 'normal'); duel('hard', 'hard');
+// 온라인: 상대 화면은 위아래가 뒤집혀 있다. 내가 보낸 수를 받아 두면 두 판이 늘 거울처럼 같아야 한다
+{ const { createRequire } = await import('node:module'), os = await import('node:os'), path = await import('node:path'), dir = import.meta.dirname, esbuild = (await import('esbuild')).default;
+  globalThis.Image = class {}; globalThis.matchMedia = () => ({ matches: false }); globalThis.Path2D = class {}; const { wire } = await import('data:text/javascript;base64,' + Buffer.from((await esbuild.build({ entryPoints: [dir + '/../src/road/game.js'], bundle: true, write: false, format: 'esm' })).outputFiles[0].text).toString('base64'));
+  for (let g = 0; g < 60; g++) { let A = R.initial(g % 2), B = R.initial(1 - g % 2); while (A.winner < 0) { const me = A.turn ? B : A, l = R.moves(me), m = l[rnd() * l.length | 0], t = wire.enc(m); const you = A.turn ? A : B, n = wire.dec(you, t); assert.ok(n, t); if (A.turn) { B = R.play(B, m); A = R.play(A, n); } else { A = R.play(A, m); B = R.play(B, n); } assert.deepEqual(B.p.map((c) => (6 - R.row(c)) * 7 + c % 7).reverse(), A.p); assert.equal(R.field(A.w, 0)[A.p[0]], R.field(B.w, 1)[B.p[1]]); } } assert.equal(wire.dec(R.initial(), 'zz9'), undefined); console.log('온라인 기록 60판 통과'); }

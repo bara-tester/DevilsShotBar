@@ -1,0 +1,14 @@
+import * as twelve from './twelve/ai.js';
+import * as card from './card/ai.js';
+import * as duel from './duel/ai.js';
+import * as fade from './fade/ai.js';
+import * as cover from './cover/ai.js';
+import * as rack from './rack/ai.js';
+import * as rail from './rail/ai.js';
+import * as wall from './wall/ai.js';
+import * as road from './road/ai.js';
+import * as insh from './insh/ai.js';
+import * as chess from './chess/ai.js';
+import { run } from './card/ai.js';
+const AI = { twelve, card, duel, fade, cover, rack, rail, wall, road, insh, chess };
+onmessage = ({ data: { id, game, fn, args } }) => postMessage({ id, value: run(AI[game][fn](...args)) });
