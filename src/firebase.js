@@ -77,6 +77,20 @@ export function firebase(conf) {
         });
       });
     },
+    // 탈퇴: 기록(players/{uid})과 Google 로그인 연결(Firebase 계정)을 함께 지운다. 사용자가 창을 닫으면 null
+    // 로그인한 지 오래됐으면 Firebase가 계정 삭제를 막으므로 먼저 다시 로그인을 받는다. 앞에 await를 두지 않는다(팝업)
+    remove() {
+      const go = (f) => {
+        const u = f.auth.currentUser; if (!u) return null;
+        const fresh = Date.now() - Date.parse(u.metadata.lastSignInTime) < 4 * 60e3;
+        return (fresh ? Promise.resolve() : f.reauthenticateWithPopup(u, f.google)).then(async () => {
+          await f.deleteDoc(f.ref(u.uid));
+          await f.deleteUser(u).catch(() => f.signOut(f.auth));   // 기록은 이미 지웠다. 계정 삭제가 막히면 로그아웃만 한다
+          this.user = null; return true;
+        });
+      };
+      return (F ? go(F) : ready.then(go)).catch((e) => { if (CLOSED.has(e?.code)) return null; throw e; });
+    },
     async top() {
       const id = this.user?.id, { getDocs, getDoc, getCountFromServer, query, where, orderBy, limit, players, ref } = await ready;
       const snap = await getDocs(query(players, where('score', '>', 0), orderBy('score', 'desc'), limit(TOP)));

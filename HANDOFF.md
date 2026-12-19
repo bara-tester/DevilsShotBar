@@ -18,7 +18,7 @@
 | 이벤트 | 언제 | 매개변수 |
 |---|---|---|
 | `gate_view` | 시작 문이 보임(로그인이 남아 있지 않은 방문) | |
-| `guest_start` / `login` / `login_fail` / `logout` | 시작 방식 | `login`: `method`(google, trial) |
+| `guest_start` / `login` / `login_fail` / `logout` / `delete_account` | 시작 방식 | `login`: `method`(google, trial) |
 | `set_nickname` | 별명이 계정에 저장됨(별명은 보내지 않음) | |
 | `egg_found` | 이스터에그를 처음 찾음 | `egg`(long, regular, chess) |
 | `chess_ask` | 로비의 나이트를 세 번 눌러 에타노르가 체스를 물음. 수락하면 `game_start`의 `game`이 chess로 온다 | |
