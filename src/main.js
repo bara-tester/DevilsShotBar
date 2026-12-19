@@ -269,7 +269,8 @@ function badge() {
   const u = backend.user; $('bAcct').setAttribute('aria-label', tr('계정', 'Account')); $('bAcct').title = u ? nickOk && pairText(crown(eggs.record().eggs, nick)) || 'Google' : 'Guest'; $('bAcct').classList.toggle('in', !!u);
   $('aName').textContent = u ? nickOk && pairText(crown(eggs.record().eggs, nick)) || tr('별명 없음', 'No nickname') : tr('게스트', 'Guest'); $('aFace').replaceChildren(face(u && nickOk ? pack(nick) : 0)); $('bGoogle2').hidden = !!u; $('bOut').hidden = $('bDel').hidden = !u;
   $('aNote').textContent = u ? tr('점수와 뱃지가 이 계정에 저장됩니다.', 'Your score and badges are saved to this account.') : tr('랭킹은 저장되지 않습니다. 뱃지는 이 브라우저에만 남습니다.', 'Your ranking is not saved. Badges stay in this browser only.');
-  $('gNote').textContent = backend.off ? tr('Google 로그인은 준비 중입니다.', 'Google sign-in is coming soon.') : backend.trial ? tr('연결 전입니다. 시험용 계정으로 들어갑니다.', 'Not connected yet. This signs in to a test account.') : tr('랭킹에는 주사위로 뽑은 별명만 보입니다.', 'Only the nickname you roll is shown in the ranking.');
+  const policy = Object.assign(document.createElement('a'), { href: 'privacy.html', target: '_blank', rel: 'noopener', textContent: tr('개인정보 처리방침', 'Privacy policy') });
+  $('gNote').replaceChildren(backend.off ? tr('Google 로그인은 준비 중입니다.', 'Google sign-in is coming soon.') : backend.trial ? tr('연결 전입니다. 시험용 계정으로 들어갑니다.', 'Not connected yet. This signs in to a test account.') : tr('랭킹에는 주사위로 뽑은 별명만 보입니다.', 'Only the nickname you roll is shown in the ranking.'), document.createElement('br'), policy);
   for (const b of [$('bGoogle'), $('bGoogle2')]) b.disabled = !!backend.off;
 }
 function enter() {                                              // 고른 계정으로 들어간다

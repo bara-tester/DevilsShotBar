@@ -18,7 +18,7 @@ fs.writeFileSync(out + '/fonts.css', css);
 fs.rmSync(tmp, { recursive: true });
 fs.writeFileSync(out + '/index.html', html); fs.cpSync(dir + '/bgm', out + '/bgm', { recursive: true });
 fs.cpSync(dir + '/icon', out + '/icon', { recursive: true }); fs.copyFileSync(dir + '/config.js', out + '/config.js');
-for (const f of ['ganeum-vitals.js', 'CNAME']) fs.copyFileSync(dir + '/' + f, out + '/' + f);   // 사이트 분석 기록 도구, GitHub Pages 도메인
+for (const f of ['ganeum-vitals.js', 'CNAME', 'privacy.html']) fs.copyFileSync(dir + '/' + f, out + '/' + f);   // 사이트 분석 기록 도구, GitHub Pages 도메인, 개인정보 처리방침
 fs.mkdirSync(out + '/art'); for (const f of ['mascot.webp', 'devil.webp', 'taunt.webp', 'taunt-peep.webp', 'taunt-tongue.webp', 'taunt-beckon.webp', 'green.webp', 'pink.webp', 'prints.webp', 'faces.webp', 'bar.webp', 'alley.webp', 'cut.webp', 'props.webp', 'pawns.webp', 'faces2.webp', 'wall.webp', 'flip.webp', 'mend.webp', 'out.webp', 'duo.webp', 'tab.webp', 'morning.webp', 'leave.webp', 'stay.webp']) fs.copyFileSync(dir + '/art/' + f, out + '/art/' + f);
 fs.writeFileSync(out + '/LICENSES.txt', ['BlackHanSans', 'GothicA1'].map((f) => fs.readFileSync(`${dir}/vendor/${f}_OFL.txt`, 'utf8').trim()).join('\n\n----\n\n') + '\n');
 for (const f of fs.readdirSync(out, { recursive: true })) { const s = fs.statSync(out + '/' + f); if (s.isFile()) console.log(f, (s.size / 1024).toFixed(0) + ' KB'); }
